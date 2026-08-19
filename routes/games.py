@@ -5,10 +5,6 @@ from extensions import db
 
 games_bp = Blueprint('games', __name__)
 
-
-# ---------------------------------------------------------------------------
-# Helper: serialise a Game row to a dict
-# ---------------------------------------------------------------------------
 def serialize_game(game):
     return {
         "id": game.id,
@@ -28,9 +24,6 @@ def serialize_game(game):
     }
 
 
-# ---------------------------------------------------------------------------
-# POST /games  — create
-# ---------------------------------------------------------------------------
 @games_bp.route('/games', methods=['POST'])
 def create_game():
     data = request.get_json(silent=True) or {}
@@ -82,18 +75,12 @@ def create_game():
     return jsonify({"success": True, "data": serialize_game(game)}), 201
 
 
-# ---------------------------------------------------------------------------
-# GET /games  — list all
-# ---------------------------------------------------------------------------
 @games_bp.route('/games', methods=['GET'])
 def get_games():
     games = Game.query.all()
     return jsonify({"success": True, "data": [serialize_game(g) for g in games]}), 200
 
 
-# ---------------------------------------------------------------------------
-# GET /games/search  — search by title, genre, description
-# ---------------------------------------------------------------------------
 @games_bp.route('/games/search', methods=['GET'])
 def search_games():
     query = request.args.get('q', '').strip()
@@ -121,9 +108,6 @@ def get_game(id):
     return jsonify({"success": True, "data": serialize_game(game)}), 200
 
 
-# ---------------------------------------------------------------------------
-# PUT /games/<id>  — update
-# ---------------------------------------------------------------------------
 @games_bp.route('/games/<int:id>', methods=['PUT'])
 def update_game(id):
     game = Game.query.get(id)
@@ -164,9 +148,6 @@ def update_game(id):
     return jsonify({"success": True, "data": serialize_game(game)}), 200
 
 
-# ---------------------------------------------------------------------------
-# DELETE /games/<id>
-# ---------------------------------------------------------------------------
 @games_bp.route('/games/<int:id>', methods=['DELETE'])
 def delete_game(id):
     game = Game.query.get(id)
@@ -177,10 +158,6 @@ def delete_game(id):
     db.session.commit()
     return jsonify({"success": True, "data": {"message": "Game deleted"}}), 200
 
-
-# ---------------------------------------------------------------------------
-# POST /games/<id>/like  — increment likes
-# ---------------------------------------------------------------------------
 @games_bp.route('/games/<int:id>/like', methods=['POST'])
 def like_game(id):
     game = Game.query.get(id)
@@ -192,9 +169,6 @@ def like_game(id):
     return jsonify({"success": True, "data": {"likes": game.likes}}), 200
 
 
-# ---------------------------------------------------------------------------
-# GET /games/user/<user_id>  — games by owner
-# ---------------------------------------------------------------------------
 @games_bp.route('/games/user/<int:user_id>', methods=['GET'])
 def get_user_games(user_id):
     games = Game.query.filter_by(user_id=user_id).all()
