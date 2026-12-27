@@ -1,5 +1,10 @@
 # Vyntrix (GameHub): Backend
 
+**Live website:** https://ykxx9.github.io/gamehub_frontend/home.html  
+**Live API:** https://gamehub-backend-h1mk.onrender.com
+
+_Hosted on Render's free plan, so the first load can take about a minute._
+
 REST API for Vyntrix, a game discovery site we built as a web development capstone. The website is in [gamehub_frontend](https://github.com/ykxx9/gamehub_frontend).
 
 ## Demo login
