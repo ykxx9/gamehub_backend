@@ -1,25 +1,48 @@
-# GameHub Backend
+# Vyntrix (GameHub): Backend
 
-REST API backend for the GameHub (Vyntrix) web development capstone project, built with Flask and SQLAlchemy.
+REST API for Vyntrix, a game discovery site we built as a web development capstone. The website is in [gamehub_frontend](https://github.com/ykxx9/gamehub_frontend).
+
+## Demo login
+
+| Role | Email | Password |
+|---|---|---|
+| User | `demo@gamehub.local` | `demo123` |
 
 ## Features
-- User registration and login with password hashing (`/register`, `/login`)
-- Full CRUD for games (`/games`, `/games/<id>`)
-- Game search (`/games/search`) and random game picker (`/games/random`)
-- Likes (`/games/<id>/like`) and per-user saved collections (`/games/save`, `/games/saved/<username>`)
-- Database seeding (`seed.py`)
 
-## Tech Stack
-- Python
-- Flask
-- Flask-SQLAlchemy (SQLite)
-- Flask-CORS
-- Gunicorn
+- Register and login (hashed passwords, signed token)
+- List, search and random game
+- Add games, and edit or delete only your own
+- Likes and saved collections
+- Sample games and a demo account on first run
 
-## How to Run
+## Built with
+
+Python, Flask, Flask-SQLAlchemy, SQLite, Flask-CORS
+
+## Run locally
+
 ```bash
+git clone https://github.com/ykxx9/gamehub_backend.git
+cd gamehub_backend
 pip install -r requirements.txt
 python app.py
 ```
 
-By default, the server runs locally on `http://127.0.0.1:5000`.
+Then open http://127.0.0.1:6090
+
+## API
+
+| Method | Path | Login needed |
+|---|---|---|
+| POST | `/register`, `/login` | No |
+| GET | `/games`, `/games/<id>`, `/games/search?q=`, `/games/random` | No |
+| POST | `/games/<id>/like` | No |
+| POST, PUT, DELETE | `/games`, `/games/<id>` | Yes (owner for PUT/DELETE) |
+| POST, GET, DELETE | `/games/save`, `/games/saved/<user>`, `/games/save/<id>/<user>` | Yes |
+
+Send `Authorization: Bearer <token>` using the token returned by `/login`.
+
+## Good to know
+
+- This is a demo. Data is stored in SQLite and resets when the app is redeployed.

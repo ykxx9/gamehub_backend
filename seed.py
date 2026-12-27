@@ -1,11 +1,17 @@
-from app import app
+import os
+from werkzeug.security import generate_password_hash
 from extensions import db
-from models import Game
+from models import Game, User
 
-def run_seed():
-    with app.app_context():
-        db.session.query(Game).delete()
-        
+
+# Demo account and sample games, added when the database is empty
+def seed_data():
+    if not User.query.filter_by(email="demo@gamehub.local").first():
+        db.session.add(User(username="demo", email="demo@gamehub.local",
+                            password=generate_password_hash(os.getenv("DEMO_PASSWORD", "demo123"))))
+        db.session.commit()
+
+    if Game.query.count() == 0:
         data = [
             {"title": "genshin impact", "genre": "RPG", "rating": 4.8, "desc": "Explore a massive open world with elemental magic."},
             {"title": "minecraft", "genre": "Simulation", "rating": 4.9, "desc": "Build and survive in a blocky, procedurally generated world."},
@@ -32,7 +38,8 @@ def run_seed():
             db.session.add(g)
         
         db.session.commit()
-        print("Seed complete.")
+
 
 if __name__ == "__main__":
-    run_seed()
+    from app import app  # importing the app runs seed_data()
+    print("Seed complete.")

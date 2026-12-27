@@ -3,6 +3,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from models import User
 from extensions import db
+from auth_token import make_token
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -13,16 +14,17 @@ auth_bp = Blueprint('auth', __name__)
 def register():
     data = request.get_json(silent=True) or {}
 
-    username = data.get('username', '').strip()
-    password = data.get('password', '').strip()
+    username = str(data.get('username', '')).strip()
+    email = str(data.get('email', '')).strip().lower()
+    password = str(data.get('password', ''))
 
-    if not username or not password:
+    if not username or not email or not password:
         return jsonify({"success": False, "error": "Missing fields"}), 400
 
-    if User.query.filter_by(username=username).first():
-        return jsonify({"success": False, "error": "Username already taken"}), 400
+    if User.query.filter((User.username == username) | (User.email == email)).first():
+        return jsonify({"success": False, "error": "Username or email already exists"}), 400
 
-    user = User(username=username, password_hash=generate_password_hash(password))
+    user = User(username=username, email=email, password=generate_password_hash(password))
     db.session.add(user)
     db.session.commit()
 
@@ -33,18 +35,15 @@ def register():
 def login():
     data = request.get_json(silent=True) or {}
 
-    username = data.get('username', '').strip()
-    password = data.get('password', '').strip()
+    email = str(data.get('email', '')).strip().lower()
+    password = str(data.get('password', ''))
 
-    if not username or not password:
+    if not email or not password:
         return jsonify({"success": False, "error": "Missing fields"}), 400
 
-    user = User.query.filter_by(username=username).first()
+    user = User.query.filter_by(email=email).first()
 
-    if not user:
-        return jsonify({"success": False, "error": "User not found"}), 404
+    if not user or not check_password_hash(user.password, password):
+        return jsonify({"success": False, "error": "Invalid email or password"}), 401
 
-    if not check_password_hash(user.password_hash, password):
-        return jsonify({"success": False, "error": "Invalid password"}), 401
-
-    return jsonify({"success": True, "data": {"message": "Login successful", "user_id": user.id, "username": user.username}}), 200
+    return jsonify({"success": True, "data": {"message": "Login successful", "user_id": user.id, "username": user.username, "token": make_token(user)}}), 200

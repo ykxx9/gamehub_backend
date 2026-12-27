@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 from models import Game, SavedGame
 from extensions import db
+from auth_token import login_required
 
 games_bp = Blueprint('games', __name__)
 
@@ -25,6 +26,7 @@ def serialize_game(game):
 
 
 @games_bp.route('/games', methods=['POST'])
+@login_required
 def create_game():
     data = request.get_json(silent=True) or {}
 
@@ -35,9 +37,9 @@ def create_game():
     game_url = data.get('game_url', '').strip()
     status = data.get('status', 'released')
     tags = data.get('tags', '')
-    developer_name = data.get('developer_name', 'Unknown').strip()
+    developer_name = g.user.username
     images = data.get('images', '')
-    user_id = data.get('user_id', 0)
+    user_id = g.user.id
 
     # Required field check
     if not title or not description or not genre or not game_url or not developer_name:
@@ -109,10 +111,13 @@ def get_game(id):
 
 
 @games_bp.route('/games/<int:id>', methods=['PUT'])
+@login_required
 def update_game(id):
     game = Game.query.get(id)
     if not game:
         return jsonify({"success": False, "error": "Game not found"}), 404
+    if game.user_id != g.user.id:
+        return jsonify({"success": False, "error": "You can only change your own games"}), 403
 
     data = request.get_json(silent=True) or {}
 
@@ -139,8 +144,6 @@ def update_game(id):
         game.status = data['status']
     if 'tags' in data:
         game.tags = data['tags']
-    if 'developer_name' in data:
-        game.developer_name = data['developer_name']
     if 'images' in data:
         game.images = data['images']
 
@@ -149,11 +152,16 @@ def update_game(id):
 
 
 @games_bp.route('/games/<int:id>', methods=['DELETE'])
+@login_required
 def delete_game(id):
     game = Game.query.get(id)
     if not game:
         return jsonify({"success": False, "error": "Game not found"}), 404
 
+    if game.user_id != g.user.id:
+        return jsonify({"success": False, "error": "You can only delete your own games"}), 403
+
+    SavedGame.query.filter_by(game_id=game.id).delete()
     db.session.delete(game)
     db.session.commit()
     return jsonify({"success": True, "data": {"message": "Game deleted"}}), 200
@@ -175,12 +183,13 @@ def get_user_games(user_id):
     return jsonify({"success": True, "data": [serialize_game(g) for g in games]}), 200
 
 @games_bp.route('/games/save', methods=['POST'])
+@login_required
 def save_game():
     data = request.get_json(silent=True) or {}
-    username = data.get('username')
+    username = g.user.username
     game_id = data.get('game_id')
     
-    if not username or not game_id:
+    if not game_id or not db.session.get(Game, game_id):
         return jsonify({"success": False, "error": "Missing fields"}), 400
     
     exists = SavedGame.query.filter_by(username=username, game_id=game_id).first()
@@ -193,14 +202,18 @@ def save_game():
     return jsonify({"success": True}), 201
 
 @games_bp.route('/games/saved/<username>', methods=['GET'])
+@login_required
 def get_saved(username):
+    username = g.user.username
     saved_entries = SavedGame.query.filter_by(username=username).all()
     game_ids = [s.game_id for s in saved_entries]
     games = Game.query.filter(Game.id.in_(game_ids)).all() if game_ids else []
     return jsonify({"success": True, "data": [serialize_game(g) for g in games]}), 200
 
 @games_bp.route('/games/save/<int:game_id>/<username>', methods=['DELETE'])
+@login_required
 def remove_saved(game_id, username):
+    username = g.user.username
     saved = SavedGame.query.filter_by(username=username, game_id=game_id).first()
     if not saved:
         return jsonify({"success": False, "error": "Not found"}), 404
